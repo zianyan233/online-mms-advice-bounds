@@ -1,0 +1,21 @@
+STATUS: VERIFIED_LOCAL_ONLY
+PAPER_DIR: paper
+PDF_PATH: paper/main.pdf
+PDF_PAGES: 12
+PDF_BYTES: 326865
+TEX_ERRORS: 0
+TEX_WARNINGS: 0
+TEX_OVERFULL_HBOXES: 0
+PYTHON_VERIFIER: scripts/verify.py
+PYTHON_DIFF_EXIT: 0
+LEAN_FILE: lean/EndToEnd.lean
+LEAN_LINES: 5972
+LEAN_THEOREMS: 66
+LEAN_LEMMAS: 13
+LEAN_TOTAL_DECLS: 79
+LEAN_EXIT: 0
+LEAN_AXIOM_AUDIT_EXIT: 0
+LEAN_ALLOWED_AXIOMS_ONLY: true (subset of {propext, Classical.choice, Quot.sound})
+LEAN_FORBIDDEN_CONSTRUCTS: 0 (no sorry, admit, custom axiom, native_decide, Lean.ofReduceBool, Lean.trustCompiler)
+GIT_BRANCH: main
+GIT_PUSHED: false

@@ -1,0 +1,14 @@
+{
+  "title": "Tightened Bounds for Online Maximin Share Allocations with Advice",
+  "upload_type": "publication",
+  "publication_type": "preprint",
+  "creators": [
+    {
+      "name": "Wang, Yuanhongde",
+      "orcid": "0009-0002-0915-1481"
+    }
+  ],
+  "description": "Tightened bounds for online maximin share (MMS) fair division with advice, following Chen and Zhu (arXiv:2612.05266v1) and Berlin, Eden, and Feldman (arXiv:2611.40073v1). Establishes: (1) an explicit finite adaptive tree lowering the deterministic two-agent heterogeneous online goods MMS upper bound from 12/19 to 5/8; (2) exact optimal oblivious expected full-MMS recipient counts of 1 for n=2 and 2 for n=3, together with an asymptotic (31/36)n + O(1) upper bound; (3) a queue-weighted interval-advice algorithm achieving 1 / [1 + (47/17)(n-1) sqrt(Q)] for all n >= 2 and Q >= 1; and (4) the exact completion threshold b_sigma(j) = (n + (j - 1 - d) sigma) / j for Chen-Zhu Algorithm 3 chore removal with singleton cost bound sigma in (0, 1]. Includes exact Python certificates and an end-to-end Lean 4 formalization. Manuscript licensed under CC BY 4.0; code under MIT.",
+  "license": "cc-by-4.0",
+  "keywords": ["maximin share", "online fair division", "algorithms with advice", "indivisible goods", "indivisible chores", "cs.GT"]
+}

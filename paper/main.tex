@@ -1,0 +1,331 @@
+\documentclass[11pt,letterpaper]{article}
+\pdfinfoomitdate=1
+\pdftrailerid{}
+\usepackage[margin=1.05in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,microtype}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+  pdftitle={Tightened Bounds for Online Maximin Share Allocations with Advice},
+  pdfauthor={Yuanhongde Wang},
+  pdfsubject={Computer Science and Game Theory (cs.GT)},
+  pdfkeywords={maximin share, online fair division, algorithms with advice, indivisible goods, indivisible chores}}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\newcommand{\A}{\mathcal A}
+\newcommand{\E}{\mathbb E}
+\newcommand{\R}{\mathbb R}
+\newcommand{\N}{\mathbb N}
+\newcommand{\1}{\mathbf 1}
+\raggedbottom
+
+\title{Tightened Bounds for Online Maximin Share Allocations with Advice}
+\author{Yuanhongde Wang\thanks{Generative AI assisted in preparing the manuscript, Python verification scripts, and Lean~4 formalization. All mathematical proofs, finite certificates, and formal proofs are included in the repository.}\\[3pt]
+\small ORCID \href{https://orcid.org/0009-0002-0915-1481}{0009-0002-0915-1481}}
+\date{December 8, 2026}
+
+\begin{document}
+\maketitle
+\begin{abstract}
+We tighten four central bounds in online maximin share (MMS) fair division with advice, following up Chen and Zhu (2026) and Berlin, Eden, and Feldman (2026). First, an explicit finite adaptive arrival tree on heterogeneous additive valuations lowers the deterministic two-agent online goods MMS upper bound with exact share advice from $12/19$ to $5/8$, even when the horizon is disclosed. Second, for randomized policies against an oblivious adversary with exact share advice, we prove that the optimal worst-case expected number of agents receiving full MMS is exactly $1$ for $n=2$ and $2$ for $n=3$, while for general $n\ge 3$ a three-scale token-demand distribution forces $\E[C]\le \frac{31}{36}n+O(1)$; we also show via compactness that against a decision-observing adversary the optimal expected realized minimum equals the deterministic optimum $G_n$ for every finite $n$. Third, under interval advice $0\le L_i\le \mu_i^g\le U_i\le Q L_i$, a queue-weighted four-rule allocator improves the uniform denominator constant in the $Q^{-1/2}$ guarantee from $3$ to $47/17$, achieving $R_n(Q)\ge \max\{a_n/Q,\,1/[1+(47/17)(n-1)\sqrt{Q}]\}$ for every $n\ge 2$ and $Q\ge 1$, together with stronger constants for $2\le n\le 5$ and an exact dual characterization of the published adversarial template. Fourth, for partial-information chores with $k<n$ known shares and normalized singleton costs at most $\sigma\in(0,1]$, we establish the exact completion threshold $b_\sigma(j)=[n+(j-1-d)\sigma]/j$ for the removal template of Chen and Zhu, where $d=\min(n-j,j-1)$. All finite certificates and algebraic bounds are independently checked by exact arithmetic in Python and formalized end-to-end in Lean~4.
+\end{abstract}
+
+\section{Model and Summary of Results}\label{sec:model}
+
+There are $n\ge 2$ fixed agents with nonnegative additive valuation rows $v_i$ (for goods) or cost rows $c_i$ (for chores). Indivisible items arrive online one by one over a finite horizon $M=\{1,\dots,m\}$, which is unknown to the algorithm unless explicitly stated otherwise. Upon observing the entire current item column $(v_1(e),\dots,v_n(e))$ (or $(c_1(e),\dots,c_n(e))$), the allocator must assign item $e$ irrevocably to one agent. Unless randomized, the allocator is deterministic; an adaptive adversary may choose future columns based on earlier assignments, whereas an oblivious adversary fixes a distribution over inputs beforehand.
+
+Let $\A_n(M)$ denote the set of ordered partitions $P=(P_1,\dots,P_n)$ of $M$ into $n$ bundles, with empty bundles allowed. Every partition has $n$ bundles, even when only a subset of agents needs protection or only $k<n$ shares are disclosed. For goods and chores respectively, agent~$i$'s maximin share (MMS) is
+\[
+  \mu_i^g = \max_{P\in\A_n(M)} \min_{B\in P} v_i(B),
+  \qquad
+  \mu_i^c = \min_{P\in\A_n(M)} \max_{B\in P} c_i(B).
+\]
+A goods allocation $A\in\A_n(M)$ achieves ratio $\alpha\in[0,1]$ if $v_i(A_i)\ge \alpha\mu_i^g$ for all $i$, where a zero share $\mu_i^g=0$ is automatically satisfied. A chores allocation achieves factor $\beta\ge 1$ if $c_i(A_i)\le \beta\mu_i^c$ for all $i$, where $\mu_i^c=0$ implies that agent~$i$'s entire cost row vanishes.
+
+In the goods interval-advice model~\cite{CZ26}, each agent receives endpoints $(L_i,U_i)$ satisfying
+\begin{equation}\label{eq:interval-model}
+  0\le L_i\le \mu_i^g\le U_i\le Q L_i,
+\end{equation}
+with all-zero intervals assigned width $1$ by convention. Let $R_n(Q)$ denote the supremum over deterministic online algorithms of the worst-case all-agent goods ratio on inputs whose interval endpoints have multiplicative width at most $Q\ge 1$, and write $G_n = R_n(1)$ for exact MMS advice. Note that one-sided endpoint models in~\cite{CZ26} evaluate a single algorithm across all widths without revealing $Q$, whereas~\eqref{eq:interval-model} supplies both endpoints and bounds width by $Q$.
+
+\paragraph{Prior literature.}
+Chen and Zhu~\cite{CZ26} introduce the online MMS-advice framework, proving that $G_n$ has order $(1+o(1))/\log n$, characterizing the exact $\lceil n/2\rceil$ threshold for full-MMS recipients, establishing the $1/[1+3(n-1)\sqrt{Q}]$ interval guarantee, and analyzing partial-information chores. Independently, Berlin, Eden, and Feldman~\cite{BEF26} obtain the same leading asymptotic goods ratio and prove a sharper two-agent heterogeneous upper bound $G_2\le 12/19$~\cite[Theorem~3.8]{BEF26}; their exact two-batch result assumes identical valuations. For identical valuations with individual arrivals and known optimum, online machine covering gives the exact ratio $n/(2n-1)$ for $n=2,3,4$~\cite{AE98}; in contrast, our two-agent tree uses heterogeneous valuation rows. With total-value advice alone, Zhou, Bai, and Wu~\cite{ZBW23} establish a tight $1/2$ goods ratio for two agents and impossibility for $n\ge 3$. Without share advice for chores, Song et al.~\cite{STWZ25} and Seddighin and Seddighin~\cite{SS25} establish the tight factor-$n$ impossibility. On randomization, Chen and Long~\cite{CL26} separate ex-ante fairness from expected realized fairness, and Cohen, Teh, and Wooldridge~\cite{CTW26} bound simultaneous MMS probability without exact share advice. Offline, even three agents need not admit an all-full MMS allocation~\cite{FST22}, and identical-row population problems connect to online bin covering~\cite{BK24}, though standard bin covering does not announce both the target bundle count and the witness minimum load.
+
+\paragraph{Contributions and open gaps.}
+We establish four rigorous refinements:
+\begin{enumerate}
+  \item \textbf{Two-agent deterministic goods ($G_2\le 5/8$).} An explicit finite adaptive tree with share advice $M=64$ lowers the deterministic two-agent heterogeneous upper bound from $12/19$ to $5/8$ (an improvement of $1/152$), even if the horizon is disclosed (Theorem~\ref{thm:two-agent}).
+  \item \textbf{Randomization and expectation placement.} Against an oblivious adversary with exact shares, totals, and horizon disclosed, the optimal worst-case expected number of full-MMS recipients is exactly $1$ for $n=2$ and $2$ for $n=3$, and at most $\min\{n-1,\frac{31}{36}n+O(1)\}$ for general $n$ (Theorems~\ref{thm:oblivious-dual} and~\ref{thm:three-scale}). Against a decision-observing adversary, the optimal expected realized minimum equals $G_n$ for every finite $n$ (Proposition~\ref{prop:adaptive-min}).
+  \item \textbf{Interval width ($47/17$ constant).} A queue-weighted four-rule allocator achieves $R_n(Q)\ge \max\{a_n/Q,\,1/[1+(47/17)(n-1)\sqrt{Q}]\}$ for all $n\ge 2$ and $Q\ge 1$, improving the uniform constant $3$ of~\cite{CZ26} to $47/17$, with further improvements for $2\le n\le 5$ (Theorem~\ref{thm:interval-queue}). We also give a tight dual for the published $C_n(Q)$ adversarial template (Proposition~\ref{prop:template-dual}).
+  \item \textbf{Sharp chore removal threshold.} When $k<n$ shares are known and normalized known singletons are bounded by $\sigma\in(0,1]$, the exact uniform cap at which the removal algorithm of~\cite[Algorithm~3]{CZ26} always completes is $b_\sigma(j)=[n+(j-1-d)\sigma]/j$, where $d=\min(n-j,j-1)$ (Theorem~\ref{thm:chore-threshold}).
+\end{enumerate}
+Several natural questions remain open: the exact finite-$n$ deterministic goods optima $G_n$ for $n\ge 2$, the exact four-agent oblivious expected full-MMS count (currently bracketed in $[2,3]$), whether oblivious randomization strictly beats $G_n$ for expected realized minimum $\E[\min_i v_i(A_i)/\mu_i^g]$ (currently bracketed in $[a_n,5/6]$), and the unrestricted chore factor $\beta^*(n,k)$ in the large-$k$ regime $2k>n+1$.
+
+\section{Deterministic Two-Agent Goods Upper Bound}\label{sec:two-agent}
+
+For general $n$, Chen and Zhu~\cite[Theorems~3.1 and~3.3]{CZ26} prove $a_n\le G_n\le 1/H_n$, where $H_n=\sum_{j=1}^n 1/j$ is the harmonic number and $a_n\in(0,1)$ is the unique root of $\sum_{i=1}^n a/[i-(i-1)a]=1$. This root solves the weight constraints $w_i\ge a/[i-(i-1)a]$ with $\sum_i w_i\le 1$; Table~\ref{tab:exact-goods} isolates $a_n$ for $2\le n\le 5$ and summarizes the upper bounds.
+
+\begin{table}[t]
+\centering
+\caption{Exact-advice deterministic goods bounds for $2\le n\le 5$. Decimal endpoints isolate $a_n$ via rational substitutions; for $n=2$, Theorem~\ref{thm:two-agent} sharpens the upper bound $1/H_2=2/3$ and~\cite[Theorem~3.8]{BEF26} ($12/19$) to $5/8$.}
+\label{tab:exact-goods}
+\begin{tabular}{rcc}
+\toprule
+$n$ & Algorithmic lower bound $a_n$ & Upper bound on $G_n$ \\
+\midrule
+$2$ & $2-\sqrt{2}\in(0.585786,0.585787)$ & $\mathbf{5/8}$ \\
+$3$ & $(0.467911,0.467912)$ & $6/11$ \\
+$4$ & $(0.408657,0.408658)$ & $12/25$ \\
+$5$ & $(0.371905,0.371906)$ & $60/137$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{theorem}\label{thm:two-agent}
+$G_2\le 5/8$. Moreover, an explicit finite adaptive tree of horizon at most $26$ with exact share advice $M=64$ for both agents forces every deterministic online allocator to leave at least one agent with value at most $40=(5/8)\cdot 64$. Zero-padding gives the same upper bound when the horizon is disclosed.
+\end{theorem}
+
+\begin{proof}
+Announce $\mu_1^g=\mu_2^g=M=64$. The adversary first presents the common good $(20,20)$; relabel its recipient as agent~$1$, reflecting coordinates in the remaining tree if agent~$2$ took it. The remaining prefix tree has $102$ leaves on the agent-$1$ branch ($204$ leaves with reflection), starting with $(20,28)$, followed by $(64,40)$ if agent~$1$ takes $(20,28)$ and by $(1,1)$ if agent~$2$ takes $(20,28)$; the complete preorder specification is archived in the companion verifier and Lean formalization.
+
+At a prefix leaf with realized prefix valuation rows $(z_1,z_2)$ and accumulated utilities $(u_1,u_2)$, let $T_i=\sum z_i$ and let $S_i$ range over attainable subset sums of $z_i$. The two-agent MMS of row $z_i$ is the largest attainable $S_i\le T_i/2$. Write $(t)_+=\max(0,t)$. The adversary applies one of two completion rules:
+\begin{enumerate}
+  \item \emph{Private completion.} For each row $z_i$, minimize $(M-S_i)_++(M-T_i+S_i)_+$ over attainable $S_i$, breaking ties lexicographically by the ordered deficit pair $((M-S_i)_+,(M-T_i+S_i)_+)$, to obtain private top-ups $(p_{i,1},p_{i,2})$. If $\min_{i\in\{1,2\}}(u_i+p_{i,1}+p_{i,2})\le 40$, append $(p_{1,1},0)$, $(p_{1,2},0)$, $(0,p_{2,1})$, $(0,p_{2,2})$ as private goods. Under any allocation of these goods, agent~$i$ receives at most $u_i+p_{i,1}+p_{i,2}$, so the minimum utility is at most $40$, while the attaining subset sum $S_i$ together with $(p_{i,1},p_{i,2})$ witnesses $\mu_i^g\ge M$ and the subset-sum spectrum certifies $\mu_i^g=M$.
+  \item \emph{Shared completion.} Otherwise, append one common good $(x_1,x_2)$ together with private top-ups $(p_1,0)$ and $(0,p_2)$ chosen per row $z_i$ as follows. If $T_i<M$, set $x_i=M$ and $p_i=M-T_i$; putting $z_i$ and $p_i$ in one bundle and $x_i$ in the other gives exact share $M$. If $T_i\ge M$, set $p_i=0$ and let $x_i$ be the smallest integer in $\{0,\dots,M\}$ such that appending $x_i$ makes the two-agent MMS of $(z_i,x_i)$ equal to $M$. Such an $x_i$ exists whenever the prefix row has MMS at most $M$: increasing $x_i$ by $1$ raises the integer two-agent MMS by at most $1$, and at $x_i=M$ the singleton $x_i=M$ and the prefix $z_i$ (having sum $T_i\ge M$) witness MMS at least $M$. Regardless of which agent receives the common good $(x_1,x_2)$, the minimum final utility is at most $\max\{\min(u_1+p_1+x_1,u_2+p_2),\min(u_1+p_1,u_2+p_2+x_2)\}$.
+\end{enumerate}
+Exhaustive kernel verification over all $102$ leaves on the agent-$1$ branch ($15$ private and $87$ shared leaves, hence $30$ private and $174$ shared leaves with reflection) establishes that every prefix leaf has prefix MMS at most $64$, every completed row has exact two-agent MMS equal to $64$, the longest complete input has $26$ items, and the backward maximum of the minimum utility at every leaf is $40$. Appending $(0,0)$ items up to length $26$ leaves shares and utilities unchanged, yielding the same $5/8$ bound when the horizon is disclosed.
+\end{proof}
+
+\begin{remark}
+In the tree of Theorem~\ref{thm:two-agent}, row totals vary across leaves, and its branches do not form an oblivious distributional certificate for an expected payoff. The tree was discovered by searching integer offers over states tracking received and missed prefix values, using the quick bounds $u+(M-T)_+\le r$ (shared) and missed value at least $2M-r$ (private) as search heuristics, after which exact subset sums and backward induction verify the certificate independently.
+\end{remark}
+
+\section{Randomization and the Placement of the Expectation}\label{sec:randomization}
+
+For a fixed input with positive shares $\mu_i^g>0$, write $X_i = v_i(A_i)/\mu_i^g$, $C = \sum_{i=1}^n \mathbf{1}_{X_i\ge 1}$ (counting zero-share agents as successes), and $Z = \min_{i:\mu_i^g>0} X_i$. A randomized online algorithm can be evaluated under several placements of expectation and adversary strength; Table~\ref{tab:random} summarizes the exact picture.
+
+\begin{table}[t]
+\centering\small
+\caption{Randomized online goods guarantees with exact share advice across expectation placements and adversary models.}
+\label{tab:random}
+\begin{tabular}{@{}lrrrl@{}}
+\toprule
+Objective & $n=2$ & $n=3$ & $n=4$ & General result \\
+\midrule
+Fixed input, $\min_i \E[X_i]$ & $1$ & $1$ & $1$ & exact optimum $1$ \\
+Almost-sure full count & $1$ & $2$ & $2$ & exact $\lceil n/2\rceil$ \\
+Adaptive $\E[C]$ & $1$ & $2$ & $2$ & exact $\lceil n/2\rceil$ \\
+Fixed input, $\E[C]$ & $\mathbf{1}$ & $\mathbf{2}$ & $[2,3]$ & $\le \min\{n-1,\frac{31}{36}n+O(1)\}$ \\
+Adaptive $\E[Z]$ & $G_2$ & $G_3$ & $G_4$ & exact equality to $G_n$ \\
+Fixed input, $\E[Z]$ & $[a_2,5/6]$ & $[a_3,5/6]$ & $[a_4,5/6]$ & strict gain over $G_n$ open \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Ex-ante utility and pathwise/adaptive baselines.}
+Assigning each item independently to a uniformly random agent guarantees $\E[v_i(A_i)] = v_i(M)/n \ge \mu_i^g$ on every fixed input without advice; taking $n$ common unit goods and choosing the tested agent uniformly gives matching dual value $1$. For almost-sure full count, any randomized policy on a fixed finite input induces a deterministic policy by selecting a most probable action conditional on prior prescribed actions along the prefix; its path has probability at least $n^{-m}>0$, so any almost-sure guarantee equals the deterministic optimum ($\lceil n/2\rceil$ for full count~\cite[Theorem~4.3]{CZ26}, and $G_n$ for all-agent ratio). Similarly, against a decision-observing adversary, the finite adaptive full-count tree of~\cite[Theorem~4.3]{CZ26} bounds $\E[C]\le\lceil n/2\rceil$.
+
+\begin{proposition}[Adaptive expected minimum]\label{prop:adaptive-min}
+In the unrestricted model of online decision rules, the optimal worst-case $\E[Z]$ against a decision-observing adversary equals $G_n$ for every finite $n\ge 2$.
+\end{proposition}
+\begin{proof}
+Since deterministic algorithms achieve ratios arbitrarily close to $G_n$, the adaptive optimum is at least $G_n$. Conversely, fix any $\alpha>G_n$. A pure online policy is a point in the product of finite discrete action spaces $\{1,\dots,n\}$ indexed by all observable finite histories (advice plus realized columns and prior assignments), which is compact by Tychonoff's theorem. For each finite admissible input $I$, the set of pure policies achieving $Z(I)\ge \alpha$ depends on only finitely many histories along $I$ and therefore forms a closed cylinder set. By definition of $G_n$, the intersection of these cylinder sets over all admissible inputs is empty, so compactness yields a finite subcollection $\mathcal{F}$ with empty intersection. Building the finite prefix tree of $\mathcal{F}$ (where the adversary presents announcements and columns consistent with at least one surviving member of $\mathcal{F}$, stopping at any complete member, and the allocator selects one of $n$ recipients at each node), any pure winning strategy for threshold $\alpha$ would succeed on all of $\mathcal{F}$. Hence finite backward induction gives the adversary a pure adaptive strategy forcing $Z<\alpha$ on every path, and thus against all randomized decisions as well. Since the maximum over the finitely many leaves is strictly less than $\alpha$, letting $\alpha\downarrow G_n$ establishes the upper bound.
+\end{proof}
+
+\subsection{Optimal Oblivious Expected Full-MMS Count}
+
+\begin{theorem}\label{thm:oblivious-dual}
+For every $n\ge 2$, every randomized online policy has worst-case fixed-input expected full-MMS count at most $n-1$, even on instances with identical valuation rows, exact share advice, row totals, and horizon disclosed. Equality holds for $n=2$ (value $1$) and $n=3$ (value $2$).
+\end{theorem}
+
+\begin{proof}
+Fix integers $K\ge 2$, $s=2(K-1)$, and $D>s$. The adversary reveals identical MMS target $D$, row total $nD$, and horizon $s+n$ to all $n$ agents. All $K$ scenarios begin with a common prefix of $s$ unit goods $(1,\dots,1)$, followed by a hidden suffix indexed by $j\in\{0,\dots,K-1\}$:
+\[
+  (D-j,\; D-(s-j),\; \underbrace{D,\dots,D}_{n-2}).
+\]
+Every row has sum $nD$ and admits an $n$-partition into exact $D$'s by pairing $j$ prefix tokens with $D-j$, $s-j$ prefix tokens with $D-(s-j)$, and placing each of the $n-2$ remaining items of value $D$ in its own bundle; thus $\mu_i^g = D$ for every agent $i$ and scenario $j$.
+
+Consider any deterministic online allocator. Since the advice and prefix are identical across $j\in\{0,\dots,K-1\}$, it builds the same prefix load profile $(L_1,\dots,L_n)$ before seeing the suffix. Suppose all $n$ agents achieve value at least $D$ on scenario $j$. Because $s<D$, no agent is full before the suffix, so every agent must receive at least one of the $n$ suffix items, forcing each agent to receive exactly one suffix item. Since total value is $nD$, every agent must finish with exact load $D$, which forces the prefix load multiset $\{L_1,\dots,L_n\}$ to equal $\{j,s-j,0,\dots,0\}$. For $0\le j\le K-1$ we have $j\le K-1=s/2\le s-j$, so $\max_i L_i = s-j$ uniquely recovers $j$. Hence at most one scenario $j$ can satisfy all $n$ agents for a fixed deterministic prefix choice. Against the uniform distribution over $j\in\{0,\dots,K-1\}$, every deterministic policy satisfies $\E_j[C]\le (K(n-1)+1)/K = n-1+1/K$, and by linearity of expectation the same bound holds for every randomized policy. Taking $K\to\infty$ yields the upper bound $n-1$.
+
+For the matching lower bound when $n\in\{2,3\}$ (and in general $\lceil n/2\rceil$ for all $n\ge 2$), designate $p=\lceil n/2\rceil$ agents $\{1,\dots,p\}$ with positive shares (counting zero-share agents automatically). Normalize positive shares to $1$ and maintain current loads. Whenever an item arrives and at least one designated agent has load strictly below $1$, assign the item to such a designated agent maximizing $v_i(g)$; once all designated agents reach $1$, assign remaining items arbitrarily. If some designated agent $i$ finishes with $u_i<1$, then every item went to $\{1,\dots,p\}$, and deleting the last item received by each of the at most $p-1$ other designated agents leaves at least $(n-(p-1))\mu_i^g$ value by the deletion lemma, while each other designated agent $j$ received strictly less than $1$ in normalized value to $i$ prior to her deleted item, forcing $u_i > n - 2(p-1)\ge 1$, a contradiction. Thus $p=\lceil n/2\rceil$ agents always succeed deterministically, giving exact optimum $1$ for $n=2$ and $2$ for $n=3$.
+\end{proof}
+
+\begin{remark}
+On the $K$-scenario finite game above, guessing $j$ uniformly to seed prefix loads $(j,s-j,0,\dots,0)$ and routing the suffix optimally (after the first suffix item reveals $j$) yields the payoff matrix $(n-1)\mathbf{1}+I_K$ of exact minimax value $n-1+1/K$. At $K=2, D=3$, the normalized minimum $Z$ has diagonal payoff $1$ and off-diagonal optimum $2/3$, giving exact minimax value $\E[Z]=5/6$ via uniform strategies (yielding the upper bound $5/6$ in Table~\ref{tab:random}).
+\end{remark}
+
+\subsection{A Linear Upper Bound on Expected Full Count}
+
+\begin{theorem}\label{thm:three-scale}
+For every $n\ge 3$, there is an oblivious distribution over identical-row instances with exact share advice, row totals, and horizon disclosed on which every randomized online policy satisfies
+\[
+  \E[C] \le n - \frac{\sum_{h=1}^3 \lfloor n/h\rfloor - n}{6} = \frac{31}{36}n + O(1).
+\]
+\end{theorem}
+
+\begin{proof}
+Set $D=2n$ and begin with $n$ unit prefix tokens $(1,\dots,1)$. Fix a hidden suffix type $h\in\{1,2,3\}$ uniformly at random. Form $n$ deficits consisting of $\lfloor n/h\rfloor$ copies of $h$, one remainder $n\bmod h$ if positive, and zeros to pad to $n$; the suffix consists of their complements to $D$, largest deficit first. Grouping the $n$ prefix tokens according to the deficits certifies $\mu_i^g=D$ for all $i$.
+
+Fix any deterministic prefix allocation and let $N_h$ denote the number of agents holding at least $h$ prefix tokens. Suppose $f_h$ agents fail to reach $D$ on type $h$. Every successful agent needs at least one suffix item, and there are $n$ suffix items total, so at least $n-2f_h$ successful agents receive exactly one suffix item. Among the $n$ suffix items, $\lfloor n/h\rfloor$ are complements $D-h$, which require at least $h$ prefix tokens to reach $D$ with one suffix item. Thus at most $n-\lfloor n/h\rfloor+N_h$ agents can succeed using one suffix item, giving $n-2f_h \le n-\lfloor n/h\rfloor+N_h$, i.e., $2f_h\ge \lfloor n/h\rfloor-N_h$. Because each agent can hold $h$ tokens for at most $\lfloor \text{load}_i/h\rfloor$ values of $h$ and total prefix load is $n$, wait: since $h\in\{1,2,3\}$, wait—let us verify $\sum_{h=1}^3 N_h\le n$!
+For an agent with $L_i$ tokens: if $L_i=0$ she contributes $0$ to $\sum_{h=1}^3\mathbf{1}_{L_i\ge h}$; if $L_i=1$ she contributes $1$; if $L_i=2$ she contributes $2$; if $L_i\ge 3$ she contributes $3\le L_i$. In every case $\mathbf{1}_{L_i\ge 1}+\mathbf{1}_{L_i\ge 2}+\mathbf{1}_{L_i\ge 3}\le L_i$, so summing over $i$ yields $\sum_{h=1}^3 N_h \le \sum_{i=1}^n L_i = n$. Averaging $2f_h\ge \lfloor n/h\rfloor-N_h$ uniformly over $h\in\{1,2,3\}$ gives $\E_h[C] = n - \frac{1}{3}\sum_{h=1}^3 f_h \le n - \frac{1}{6}(\sum_{h=1}^3\lfloor n/h\rfloor - n) = \frac{31}{36}n + O(1)$.
+\end{proof}
+
+In the finite three-scale game (where the first suffix item reveals $h$ and optimal suffix routing is computed by backward induction), exact rational LP solutions give minimax values $3/2, 7/3, 10/3, 17/4$ for $n=2,3,4,5$ (using $h\le \min(n,3)$); for $n=4$, Theorem~\ref{thm:oblivious-dual} gives the sharper unrestricted upper bound $3$.
+
+\section{Interval Width and a Queue-Weighted Allocator}\label{sec:interval}
+
+Throughout this section only, write $m=n-1\ge 1$, $q=\sqrt{Q}\ge 1$, and $S(m)=\sum_{t=1}^m \lfloor m/t\rfloor$. Chen and Zhu~\cite[Theorems~5.4 and~5.7]{CZ26} prove $R_n(Q)\ge \max\{a_n/Q,\, 1/(1+3m\sqrt{Q})\}$ and $R_n(Q)\le \min\{1/H_n,\, C_n(Q)\}$, where $C_n(Q)=1/Q$ for $1\le Q\le S(m)+1$ and $C_n(Q)=2/(1+\sqrt{1+4QS(m)})$ thereafter.
+
+\begin{proposition}[Dual optimality of the published width template]\label{prop:template-dual}
+Write $f_t=\lfloor m/t\rfloor$ for $1\le t\le m$. Over all probability vectors $d\in\Delta_m$, $\min_d \max_t d_t/f_t = 1/S(m)$, attained coordinatewise by $d_t=f_t/S(m)$ against dual weights $f_t/S(m)$. Since $d_t/(f_t x+d_t)$ is increasing in $d_t/f_t$, the choice $d_t=f_t/S(m)$ optimizes the intermediate-value certificate of~\cite[Theorem~5.4]{CZ26}. Moreover, for $n=2$, the three-good template $(x,Q,Q)$ vs.\ $(x,1,Q)$ on interval $[1,Q]$ has minimax value exactly $C_2(Q)$ (for instance, $Q=t(t+1)$ has optimal $x=t$ and value $1/(t+1)$).
+\end{proposition}
+\begin{proof}
+For any $d\in\Delta_m$, $\sum_{t=1}^m (f_t/S(m))(d_t/f_t) = \frac{1}{S(m)}\sum_t d_t = 1/S(m)$, so $\max_t d_t/f_t \ge 1/S(m)$, with equality for $d_t=f_t/S(m)$. At $n=2$, giving both agents $[1,Q]$ and first good $(x,x)$ with $x\in[1,Q]$ (recipient $A$), followed by $(Q,1)$—if $A$ takes it the adversary stops with $B$ empty, else appends $(Q,Q)$—forces shares $Q$ for $A$ and $\min(Q,x+1)$ for $B$, giving best response $\max(x/Q, 1/\min(Q,x+1))=\max(x/Q, 1/(x+1))$, whose minimum over $x\in[1,Q]$ is $C_2(Q)$.
+\end{proof}
+
+\subsection{Queue-Weighted Interval Algorithm}
+
+\begin{theorem}\label{thm:interval-queue}
+For every $n\ge 2$ and every $Q\ge 1$,
+\[
+  R_n(Q) \ge \max\left\{\frac{a_n}{Q},\; \frac{1}{1+(47/17)(n-1)\sqrt{Q}}\right\}.
+\]
+For $n=2,3,4,5$, the denominator constant $47/17\approx 2.7647$ improves further to $27/10$, $68/25$, $41/15$, and $11/4$, respectively (Table~\ref{tab:interval}).
+\end{theorem}
+
+\begin{table}[t]
+\centering\small
+\caption{Parameters $a$, $K=1+2a$, and asymptotic $\sqrt{Q}\,R_n(Q)$ bounds from Theorem~\ref{thm:interval-queue}.}
+\label{tab:interval}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+$n$ & Parameter $a$ & $K$ in $1/(1+Km\sqrt{Q})$ & Lower $\liminf_{Q\to\infty}\sqrt{Q}\,R_n(Q)$ & Upper $1/\sqrt{S(m)}$ \\
+\midrule
+$2$ & $17/20$ & $27/10$ & $10/27$ & $1$ \\
+$3$ & $43/50$ & $68/25$ & $25/136$ & $1/\sqrt{3}$ \\
+$4$ & $13/15$ & $41/15$ & $5/41$ & $1/\sqrt{5}$ \\
+$5$ & $7/8$   & $11/4$  & $1/11$ & $1/\sqrt{8}$ \\
+$\ge 6$ & $15/17$ & $47/17$ & $17/[47(n-1)]$ & $1/\sqrt{S(n-1)}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Algorithm description.}
+Zero intervals ($L_i=0$) certify $\mu_i^g=0$ and are ignored (assigned items only in Rule~4). If all $L_i=0$, allocate arbitrarily. Otherwise scale each positive-$L_i$ agent's valuation by $1/L_i$, so $1\le \mu_i^g \le Q$ in normalized units. Fix $a\in(0,1)$ (universally $a=15/17$, or Table~\ref{tab:interval} for $n\le 5$) and set
+\[
+  K = 1+2a, \qquad r = \frac{1}{1+Kmq}, \qquad b = aqr, \qquad T = q^2 r = Qr.
+\]
+Call an agent \emph{pending} if her normalized load is strictly below $b$, \emph{active} if it lies in $[b,T)$, and \emph{inactive} if it is at least $T$. Assign each positive-$L_i$ agent a permanent rank $k\in\{0,1,\dots\}$ in order of first reaching load $b$ (including direct jumps to $T$), with decreasing positive weights $1=w_0\ge w_1\ge\dots\ge w_m>0$ given by
+\begin{equation}\label{eq:weights}
+  d = 1 + m(aK-1), \qquad w_k = \frac{d-ka}{d+k} \qquad (0\le k\le m).
+\end{equation}
+On each arriving good $g$ (with normalized values $v_i(g)$), apply the first applicable rule, breaking ties by original agent index:
+\begin{enumerate}
+  \item If any pending agent satisfies $v_i(g)\ge b$, assign $g$ to a pending agent maximizing $v_i(g)$.
+  \item Otherwise, if any active agent satisfies $v_i(g)\ge T$, assign $g$ to the earliest-ranked such active agent.
+  \item Otherwise, if at least one pending or active agent exists, assign $g$ to one maximizing score, where a pending agent has score $q\,v_i(g)$ and an active agent of rank $k$ has score $w_k\,v_i(g)$ (favoring pending agents on ties).
+  \item Otherwise (all positive-$L_i$ agents are inactive), assign $g$ arbitrarily.
+\end{enumerate}
+
+\begin{proof}[Proof of Theorem~\ref{thm:interval-queue}]
+Because $a_n/Q$ is achieved by~\cite{CZ26} (choosing between $a_n/Q$ and the queue-weighted policy in advance at the supplied width $Q$, and noting monotonicity in $Q$), it suffices to verify ratio $r$ whenever $w_0,\dots,w_m$ satisfy $0<w_m\le\dots\le w_0=1$ and the budget inequality $W:=\sum_{k=0}^m w_k \le d - ma =: W_*$.
+
+Fix any positive-$L_i$ agent~$i$ with normalized share $\mu_i\in[1,Q]$. Note that if $i$ finishes inactive, $u_i \ge T = Qr \ge r\mu_i$. Otherwise $i$ never reaches $T$, so Rule~4 never fires and zero-endpoint agents receive nothing. Let $B_j$ (resp.\ $D_j$) denote the first good that moves peer $j\ne i$ to load at least $b$ (resp.\ $T$), if it exists.
+
+\emph{Case 1: $i$ finishes pending ($u_i<b$).}
+For each peer $j\ne i$, delete $B_j$ if it exists (at most $m$ deletions). By the deletion lemma (at most $n-1$ deletions leave at least $\mu_i$ value for $i$), it suffices to bound $i$'s value on $j$'s retained receipts by $2b+T/q$. Any receipt of $j$ strictly before $B_j$ occurred while both $i$ and $j$ were pending and Rule~1 did not fire, so Rule~3 gave $q\,v_i(g)\le q\,v_j(g)$, hence $v_i(g)\le v_j(g)$; summing over those receipts gives less than $b$. For receipts of $j$ after $B_j$, separate the last such receipt $L_j^*$ (if any). Strictly before $L_j^*$, peer $j$ was active ($<T$) and $i$ was pending, so Rule~3 gave $q\,v_i(g)\le w_{\mathrm{rk}(j)}v_j(g)\le v_j(g)$, summing to less than $T/q$; and on $L_j^*$, Rule~1 did not pick $i$, so $v_i(L_j^*)<b$. Thus $\mu_i \le u_i + m(2b+T/q)$. Since $2b+T/q = (2a+1)qr = Kqr$ and $\mu_i\ge 1$, we obtain $u_i \ge \mu_i - mKqr = \mu_i - (1-r) \ge r\mu_i$.
+
+\emph{Case 2: $i$ finishes active at rank $k\in\{0,\dots,m\}$.}
+Assign any peers that never reach $b$ distinct dummy ranks above all crossing agents so all $m$ peers occupy $\{0,\dots,m\}\setminus\{k\}$.
+\begin{itemize}
+  \item For a peer $j$ of rank $\ell < k$, delete $D_j$ if it exists. All retained receipts of $j$ leave $j$'s load below $T$. Before $B_j$ and on $B_j$ itself, $i$ was still pending, so Rule~1 or Rule~3 gives $v_i(g)\le v_j(g) \le (w_\ell/w_k)v_j(g)$ (as $w_\ell \ge w_k$). While $j$ is active prior to $D_j$, Rule~3 applies, so $\min(q,w_k)v_i(g) = w_k v_i(g)\le w_\ell v_j(g)$ (as $q\ge 1\ge w_k$). Summing $j$'s retained load below $T$ bounds $i$'s total value on $j$'s retained items by $(w_\ell/w_k)T$.
+  \item For a peer $j$ of rank $\ell > k$, delete $B_j$ if it exists. Before $B_j$, Rule~3 applies, so $w_k v_i(g)\le q v_j(g)$, summing to at most $(q/w_k)b = (a/w_k)T$ since $qb=aqr\cdot q=aT$. After $B_j$ (if $j$ ever reached $b$), any receipt leaving $j$ below $T$ uses Rule~3 ($v_i(g)\le (w_\ell/w_k)v_j(g)$, total at most $(w_\ell/w_k)T$), while $D_j$ itself must satisfy $v_i(D_j)<T$ (otherwise Rule~2 would prefer the earlier-ranked active agent~$i$ over~$j$, and Rule~1 cannot pick an active agent). Notice there are at most $m-k$ ranks $\ell>k$.
+\end{itemize}
+By the deletion lemma, summing over all $m$ peers yields
+\[
+  \mu_i \le u_i + T\left[\frac{\sum_{\ell\ne k} w_\ell + (m-k)a}{w_k} + (m-k)\right].
+\]
+Note that $(d+k)w_k = d-ka = W_* + (m-k)a$. Since $W\le W_*$, we have $W - w_k + (m-k)a \le (d+k-1)w_k = [amK - (m-k)]w_k$, so the bracket above is at most $amK$. Hence $\mu_i \le u_i + amKT$. Since $u_i\ge b = aqr$ and $(1-r)b = (Kmqr)(aqr) = ramKT$, we conclude $r\mu_i \le ru_i + ramKT \le ru_i + (1-r)u_i = u_i$.
+
+\emph{Weight verification.}
+For $a=15/17$ and $K=47/17$, set $B=aK-1 = 416/289 > 15/17 = a$, so $w_k>0$ and $w_k$ strictly decreases from $w_0=1$. Moreover, $w_k = 1 - (1+a)k/(d+k)$ and $1 - B + a = 2(1-a)(1+a)$, so $W \le W_*$ is algebraically equivalent to
+\[
+  \frac{1}{m}\sum_{k=1}^m \frac{k}{1+mB+k} \ge 2(1-a).
+\]
+By Cauchy--Schwarz,
+\[
+  \frac{1}{m}\sum_{k=1}^m \frac{k}{1+mB+k}
+  \ge \frac{\bigl(\sum_{k=1}^m k\bigr)^2}{m\sum_{k=1}^m k(1+mB+k)}
+  = \frac{m+1}{2m(B+2/3)+8/3}.
+\]
+Subtracting $2(1-a)=4/17$ times this denominator from $m+1$ leaves $(131/14739)m + 19/51 > 0$ for all $m\ge 1$. For $n\in\{2,3,4,5\}$, the finite-$n$ choices in Table~\ref{tab:interval} satisfy $W\le W_*$ directly.
+\end{proof}
+
+As an additional sanity check, the companion script exhaustively evaluates the $n=2, Q=16$ rule ($a=17/20$) on all $9{,}216$ valid four-arrival inputs with entries in $\{0,1/8,1/2,2\}$ and confirms that all four rules fire and the guarantee holds on every input.
+
+\section{Chores with Partial Information and Removal Threshold}\label{sec:chores}
+
+When $k<n$ shares of a fixed set of known agents are disclosed, let $\beta^*(n,k)$ be the infimum of deterministic all-agent chore factors. Chen and Zhu~\cite[Theorem~6.3]{CZ26} prove
+\[
+  \max\left(\frac{n}{k},\,\frac{3}{2}\right) \le \beta^*(n,k) \le \min_{1\le j\le k} \max\left(\frac{n}{j},\,2-\frac{1}{j}\right),
+\]
+which pins down $\beta^*(n,k)=n/k$ whenever $2k\le n+1$, leaving uncovered brackets at $(4,3),(5,4)$ ($[3/2,5/3]$), $(6,4),(6,5),(7,5)$ ($[3/2,7/4]$), and $(8,5)$ ($[8/5,9/5]$). Solving the published $2n$-chore lower-bound tree~\cite{CZ26} by exact backward induction at $n=4,5$ yields exact best-response factor $3/2$, certifying that this particular adversary cannot push the lower bound past $3/2$.
+
+We now establish the exact completion threshold of Chen and Zhu's removal algorithm~\cite[Algorithm~3]{CZ26} when parameterized by the number $j\le k$ of selected known agents and an additional promise $\sigma\in(0,1]$ bounding every normalized singleton cost of the selected agents ($c_i(e)/\mu_i^c\le\sigma$).
+
+\paragraph{Algorithm template at cap $b$.}
+If any selected agent has $\mu_i^c=0$, her entire row vanishes and she takes every chore at zero cost. Otherwise normalize each selected row $i\in\{1,\dots,j\}$ by $\mu_i^c>0$. Start with active set $S=\{1,\dots,j\}$ and $n-j$ unused outsiders. On each chore $e$:
+\begin{enumerate}
+  \item Choose an active agent $i\in S$ minimizing current load (breaking ties by fixed index).
+  \item If $i$'s load plus $c_i(e)$ is at most $b$, assign $e$ to $i$.
+  \item Else if an unused outsider remains, send $e$ to an unused outsider, mark that outsider used, and retire $i$ from $S$.
+  \item Else permanently remove from $S$ every agent $h\in S$ whose load plus $c_h(e)$ exceeds $b$; if $S$ remains nonempty, assign $e$ to a cheapest survivor in $S$, and otherwise report failure.
+\end{enumerate}
+
+\begin{theorem}\label{thm:chore-threshold}
+Let $1\le j\le k<n$, $d=\min(n-j,j-1)$, and $\sigma\in(0,1]$. Suppose every selected agent's normalized singleton costs lie in $[0,\sigma]$. Then the least uniform cap $b$ at which the algorithm above completes on all valid inputs is
+\[
+  b_\sigma(j) = \frac{n + (j - 1 - d)\sigma}{j}.
+\]
+In particular, for $\sigma=1$ we have $b_1(j) = \max(n/j, 2 - 1/j)$.
+\end{theorem}
+
+\begin{proof}
+\emph{Upper bound ($b\ge b_\sigma(j)$).}
+Suppose for contradiction that the active set $S$ first becomes empty on some chore $e^*$. Pick an agent $i$ who is among the last agents in $S$ (removed on $e^*$ either by Rule~3 or by Rule~4). Whenever any other selected agent $h\ne i$ received a chore $e$ in her final bundle $B_h$, or received her diversion chore $e'_h$ under Rule~3, both $h$ and $i$ were active and $h$ had minimal current load, so $c_i(e)\ge c_h(e)$ (in normalized units); summing gives $c_i(B_h)\ge c_h(B_h)$ and $c_i(e'_h)\ge c_h(e'_h)$.
+\begin{itemize}
+  \item If $n-j\ge j$ (so $d=j-1$), every other selected agent $h\ne i$ was retired by Rule~3 (since at most $j-1<n-j$ diversions occurred before $e^*$), so $c_i(B_h\cup\{e'_h\}) > b$ for all $j-1$ peers $h\ne i$, and $c_i(B_i\cup\{e^*\}) > b$. Summing over these $j$ pairwise disjoint subsets gives $n \ge c_i(M) > jb \ge j b_\sigma(j) = n$, contradiction.
+  \item If $n-j < j$ (so $d=n-j$), then all $d$ outsiders were consumed by $d$ peers $h\ne i$ under Rule~3 (each satisfying $c_i(B_h\cup\{e'_h\}) > b$), and the remaining $j-1-d$ peers $h\ne i$ were removed by Rule~4 either prior to $e^*$ or simultaneously with $i$ on $e^*$. For each such peer $h$, the chore $e_h$ triggering her removal satisfies $c_h(B_h)+c_h(e_h)>b$ with $c_h(e_h)\le \sigma$, so $c_i(B_h)\ge c_h(B_h) > b-\sigma$. Finally $c_i(B_i\cup\{e^*\}) > b$. All $j$ subsets ($B_h\cup\{e'_h\}$ for the $d$ diverted peers, $B_h$ for the $j-1-d$ removed peers, and $B_i\cup\{e^*\}$) are pairwise disjoint, giving
+  \[
+    n \ge c_i(M) > d b + (j-1-d)(b-\sigma) + b = jb - (j-1-d)\sigma \ge n,
+  \]
+  again a contradiction.
+\end{itemize}
+Thus $S$ never empties, every selected agent finishes with load at most $b$, and each outsider receives at most one chore (at most $\mu_o^c$ since every singleton is at most $\mu_o^c$, while $b_\sigma(j)\ge 1$).
+
+\emph{Necessity ($0\le b<b_\sigma(j)$).}
+If $b<n/j$, present $nD$ identical chores of cost $1/D$ to all $n$ agents, choosing $D\in\N$ large enough that $1/D\le\sigma$ and $jb+(n-j)/D < n$. By equipartition ($D$ chores per bundle), $\mu_i^c=1$ for all $i$. Any run without failure assigns total cost at most $jb$ to the $j$ selected agents and at most $(n-j)/D$ to the $n-j$ outsiders, strictly less than $n$, forcing failure.
+
+Otherwise $n/j\le b < b_\sigma(j)$, which requires $j-1-d>0$, so $d=n-j<j-1$. Then $j(b-\sigma)+(d+1)\sigma = jb - (j-1-d)\sigma < n$. Choose $\ell\in(b-\sigma,b)$ sufficiently close to $b-\sigma$ (with $\ell>0$) that $j\ell+(d+1)\sigma < n$, and choose $M\in\N$ large enough that $\mu:=\ell/M \le \sigma$ and $n\mu < n - j\ell - (d+1)\sigma$. Present an identical-row instance to all $n$ agents beginning with $jM$ microchores of cost $\mu$, followed by $d+1$ chores of cost $\sigma$. Because every microchore increases the minimum-load active agent's load by $\mu$ and $\ell < b$, the algorithm distributes the $jM$ microchores round-robin, bringing all $j$ selected agents simultaneously to load $\ell$. Since $\ell+\sigma>b$, the next $d$ chores of size $\sigma$ retire $d$ agents to the $d$ outsiders, and the $(d+1)$-st chore of size $\sigma$ overflows all $j-d$ remaining active agents simultaneously, emptying $S$ and causing failure. Finally, to witness $\mu_i^c=1$, place the $d+1$ chores of size $\sigma$ into $d+1$ separate unit bins (leaving $n-(d+1)=j-1$ empty unit bins), greedily pack all $jM$ microchores into the $n$ bins (leaving less than $\mu$ unused capacity per bin when a bin rejects $\mu$, so total lost capacity is at most $n\mu < n - j\ell - (d+1)\sigma$), and append identical filler chores of size at most $\sigma$ to bring each of the $n$ bins to exact total $1$. Because the algorithm already failed before any filler arrives, this completes a valid identical-row instance with $\mu_i^c=1$ and singletons at most $\sigma$.
+\end{proof}
+
+\begin{corollary}
+When $2k>n+1$ and every known singleton normalized cost is at most $\sigma\in(0,1]$, taking $j=k$ gives an online upper bound $n/k + (2k-1-n)\sigma/k$. Moreover, the geometric lower-bound construction of~\cite[Lemma~6.2]{CZ26} accepts an arbitrarily large base, keeping all known normalized singletons at most $\sigma$ while preserving lower bound $n/k$. For instance, at $(n,k)=(4,3)$ and $\sigma=1/4$, the optimal factor lies in $[4/3, 17/12]$.
+\end{corollary}
+
+In the companion Python verifier, we also construct explicit finite homogeneous-load failure witnesses for $(4,3),(5,4),(6,4),(6,5),(7,5),(8,5)$ at $\sigma=1$ and $b=b_1(j)-1/100$, as well as explicit bin packings for $\sigma=1/4$ verifying $b_{1/4}(k)$ in every uncovered case.
+
+\section{Companion Verification and Formalization}\label{sec:verification}
+
+Every computational claim and theorem in this paper is backed by two independent verification artifacts in the repository:
+\begin{itemize}
+  \item \textbf{Exact Python arithmetic (\texttt{scripts/verify.py}).} Using only the Python standard library and exact \texttt{Fraction} and integer bitset arithmetic, the script verifies all $102$ half-tree leaves ($204$ with reflection) of Theorem~\ref{thm:two-agent}, isolates $a_2,\dots,a_5$ on a $10^{-6}$ grid, verifies all hidden-split and three-scale rational LP certificates of Theorems~\ref{thm:oblivious-dual} and~\ref{thm:three-scale}, solves the published $2n$-chore games at $n=4,5$, checks finite threshold witnesses for Theorem~\ref{thm:chore-threshold}, verifies the Cauchy--Schwarz constants and $9{,}216$-input exhaustive test for Theorem~\ref{thm:interval-queue}, and reproduces \texttt{scripts/results.txt} byte for byte.
+  \item \textbf{End-to-end Lean~4 formalization (\texttt{lean/EndToEnd.lean}).} Formalized in Lean~4.36.0 with Mathlib starting from real additive valuations, $n$-partitions, \texttt{goodsMMS}, \texttt{choresMMS}, adaptive arrival trees, online allocators, finite-support randomized policies, and interval advice. Every theorem compiles with \texttt{-DwarningAsError=true}, zero \texttt{sorry}/\texttt{admit}, and only the three standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+\end{itemize}
+
+\bibliographystyle{plain}
+\bibliography{references}
+\end{document}
