@@ -6,7 +6,7 @@ Yuanhongde Wang · December 8, 2026 · cs.GT · [ORCID 0009-0002-0915-1481](http
 
 [Read the paper](paper/main.pdf) · [TeX source](paper/main.tex) · [End-to-end Lean audit](lean/END_TO_END_AUDIT.md) · [Build status](BUILD_STATUS.txt)
 
-This repository establishes four tightened bounds in online maximin share (MMS) fair division with advice, following up Chen and Zhu (`arXiv:2612.05266v1`) and Berlin, Eden, and Feldman (`arXiv:2611.40073v1`):
+This repository establishes four tightened bounds in online maximin share (MMS) fair division with advice, following up the concurrent preprints of Berlin, Eden, and Feldman (`arXiv:2611.40073v1`) and Chen and Zhu (`arXiv:2612.05266v1`):
 
 1. **Deterministic two-agent goods upper bound ($5/8 < 12/19$):** An explicit finite adaptive arrival tree (102 leaves on the canonical branch, 204 with reflection, maximum length 26, exact share $M=64$) forces every deterministic online allocator to leave at least one agent with value at most $40 = (5/8) \cdot 64$, even if the horizon is disclosed.
 2. **Oblivious expected full-MMS count ($1$ for $n=2$, $2$ for $n=3$):** Against an oblivious adversary with identical rows, exact share advice, totals, and horizon disclosed, the optimal worst-case expected number of full-MMS recipients is exactly $1$ for $n=2$ and $2$ for $n=3$, and at most $\min\{n-1, \frac{31}{36}n + O(1)\}$ for general $n$. Against a decision-observing adversary, the optimal expected realized minimum equals $G_n$ for every finite $n$.
