@@ -18,4 +18,5 @@ preferred-citation:
       orcid: "https://orcid.org/0009-0002-0915-1481"
   year: 2026
   month: 12
-  notes: "Preprint in Computer Science and Game Theory (cs.GT). Zenodo DOI pending."
+  doi: "10.5281/zenodo.24963161"
+  notes: "Preprint in Computer Science and Game Theory (cs.GT)."
